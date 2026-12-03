@@ -26,10 +26,16 @@ def connect(database_path: Path | None = None) -> sqlite3.Connection:
 
 
 @contextmanager
-def transaction(database_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+def transaction(
+    database_path: Path | None = None,
+    *,
+    immediate: bool = False,
+) -> Iterator[sqlite3.Connection]:
     """Yield a connection and commit on success, rolling back on failure."""
     connection = connect(database_path)
     try:
+        if immediate:
+            connection.execute("BEGIN IMMEDIATE")
         yield connection
         connection.commit()
     except Exception:

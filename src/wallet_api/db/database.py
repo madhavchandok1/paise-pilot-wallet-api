@@ -1,4 +1,5 @@
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 import sqlite3
 from pathlib import Path
 
@@ -22,6 +23,20 @@ def connect(database_path: Path | None = None) -> sqlite3.Connection:
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
+
+
+@contextmanager
+def transaction(database_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+    """Yield a connection and commit on success, rolling back on failure."""
+    connection = connect(database_path)
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def initialize_database(database_path: Path | None = None) -> None:

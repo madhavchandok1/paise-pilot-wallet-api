@@ -22,11 +22,19 @@ src/wallet_api/
   api/       HTTP routes and router composition
   core/      Runtime configuration
   db/        SQLite connection and schema initialization
+  services/  Wallet business operations
   main.py    FastAPI application and lifespan
+tests/       API tests
 ```
 
-## Current endpoint
+## Endpoints
 
 - `GET /health` - confirms the API process is responding.
+- `POST /accounts` - creates an account with a zero balance. Returns `account_id` and `balance_paise`.
+- `GET /accounts/{account_id}/balance` - returns the account ID and current balance in paise.
 
-Wallet endpoints will be added in the next implementation phase.
+Unknown account IDs return HTTP `404` with a JSON error object containing a stable `code` and readable `message`.
+
+## Tests
+
+Install the development dependencies with `python -m pip install -e ".[dev]"`, then run `python -m pytest`.

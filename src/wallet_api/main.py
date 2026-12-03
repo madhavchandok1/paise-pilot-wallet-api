@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from wallet_api.api.router import api_router
 from wallet_api.db.database import initialize_database
+from wallet_api.services.errors import WalletError
 
 
 @asynccontextmanager
@@ -20,3 +22,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(api_router)
+
+
+@app.exception_handler(WalletError)
+async def wallet_error_handler(_: Request, error: WalletError) -> JSONResponse:
+    return JSONResponse(
+        status_code=error.status_code,
+        content={"error": {"code": error.code, "message": error.message}},
+    )

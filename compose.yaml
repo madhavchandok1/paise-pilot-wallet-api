@@ -1,0 +1,18 @@
+services:
+  wallet-api:
+    build: .
+    image: paise-pilot-wallet-api:local
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: production
+      APP_LOG_LEVEL: INFO
+      WALLET_DATABASE_PATH: /data/wallet.db
+      WALLET_DATABASE_URL: ${WALLET_DATABASE_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+    volumes:
+      - wallet-data:/data
+    restart: unless-stopped
+
+volumes:
+  wallet-data:

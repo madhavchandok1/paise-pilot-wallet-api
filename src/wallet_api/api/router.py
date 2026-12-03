@@ -1,3 +1,5 @@
+"""Compose health, account, and transfer routers under the API application."""
+
 from fastapi import APIRouter
 
 from wallet_api.api.routes.accounts import router as accounts_router

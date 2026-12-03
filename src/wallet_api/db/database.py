@@ -1,3 +1,5 @@
+"""SQLite schema, connection, transaction, and migration helpers."""
+
 from collections.abc import Iterator
 from contextlib import contextmanager
 import re
@@ -25,7 +27,14 @@ ACCOUNT_NUMBER_COUNT = 10_000
 
 
 def connect(database_path: Path | None = None) -> sqlite3.Connection:
-    """Open a SQLite connection with integrity checks enabled."""
+    """Open a configured SQLite connection with row access and FK checks enabled.
+
+    Args:
+        database_path: Optional database file override for tests or maintenance.
+
+    Returns:
+        An open SQLite connection using ``sqlite3.Row`` results.
+    """
     path = database_path or get_database_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=5.0)
@@ -40,7 +49,15 @@ def transaction(
     *,
     immediate: bool = False,
 ) -> Iterator[sqlite3.Connection]:
-    """Yield a connection and commit on success, rolling back on failure."""
+    """Manage a database transaction and always close its connection.
+
+    Args:
+        database_path: Optional database file override.
+        immediate: Acquire SQLite's write reservation before yielding.
+
+    Yields:
+        An open connection. Successful work is committed; exceptions roll back.
+    """
     connection = connect(database_path)
     try:
         if immediate:
@@ -55,7 +72,15 @@ def transaction(
 
 
 def initialize_database(database_path: Path | None = None) -> None:
-    """Create the schema and migrate existing accounts without changing IDs."""
+    """Create the schema and migrate profiles while preserving existing IDs.
+
+    Args:
+        database_path: Optional database file override.
+
+    Raises:
+        RuntimeError: If the legacy accounts cannot be assigned public numbers.
+        sqlite3.Error: If schema creation or migration fails.
+    """
     connection = connect(database_path)
     try:
         connection.executescript(SCHEMA)
@@ -71,6 +96,11 @@ def initialize_database(database_path: Path | None = None) -> None:
 
 
 def _ensure_account_profile_columns(connection: sqlite3.Connection) -> None:
+    """Add profile columns missing from a database created by an older version.
+
+    Args:
+        connection: Open connection to the wallet database.
+    """
     existing_columns = {
         row["name"] for row in connection.execute("PRAGMA table_info(accounts)")
     }
@@ -90,6 +120,14 @@ def _ensure_account_profile_columns(connection: sqlite3.Connection) -> None:
 
 
 def _backfill_account_numbers(connection: sqlite3.Connection) -> None:
+    """Assign unique public numbers to legacy accounts that lack valid numbers.
+
+    Args:
+        connection: Open connection in the schema migration transaction.
+
+    Raises:
+        RuntimeError: If there are more legacy accounts than available numbers.
+    """
     rows = connection.execute(
         "SELECT account_id, account_number FROM accounts ORDER BY created_at, account_id"
     ).fetchall()
@@ -121,3 +159,4 @@ def _backfill_account_numbers(connection: sqlite3.Connection) -> None:
             (account_number, row["account_id"]),
         )
         used_numbers.add(account_number)
+

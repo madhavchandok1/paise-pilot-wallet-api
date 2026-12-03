@@ -1,3 +1,5 @@
+"""Account use cases that coordinate persistence and public error mapping."""
+
 from wallet_api.db.accounts import AccountNumberExhaustedError
 from wallet_api.db.accounts import create_account as insert_account
 from wallet_api.db.accounts import get_account
@@ -13,6 +15,21 @@ def create_account(
     email: str,
     phone_number: str,
 ) -> dict[str, str | int]:
+    """Create an account and map number exhaustion to an API domain error.
+
+    Args:
+        first_name: Account holder's first name.
+        last_name: Account holder's last name.
+        address: Account holder's postal address.
+        email: Validated contact email.
+        phone_number: Contact phone number stored as text.
+
+    Returns:
+        Account profile with generated public number and zero balance.
+
+    Raises:
+        WalletError: If the public account number range is exhausted.
+    """
     try:
         with transaction(immediate=True) as connection:
             account = insert_account(
@@ -41,6 +58,17 @@ def create_account(
 
 
 def get_account_details(account_number: str) -> dict[str, str | int]:
+    """Read an account profile by public number.
+
+    Args:
+        account_number: Public wallet number to look up.
+
+    Returns:
+        Account profile and current paise balance.
+
+    Raises:
+        WalletError: If no account matches the supplied number.
+    """
     with transaction() as connection:
         account = get_account(connection, account_number)
     if account is None:
@@ -61,8 +89,20 @@ def get_account_details(account_number: str) -> dict[str, str | int]:
 
 
 def get_balance(account_number: str) -> dict[str, str | int]:
+    """Return only the public number and balance for an account.
+
+    Args:
+        account_number: Public wallet number to look up.
+
+    Returns:
+        Account number and current balance in paise.
+
+    Raises:
+        WalletError: If no account matches the supplied number.
+    """
     account = get_account_details(account_number)
     return {
         "account_number": account["account_number"],
         "balance_paise": account["balance_paise"],
     }
+

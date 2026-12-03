@@ -1,5 +1,6 @@
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
+import re
 import sqlite3
 from pathlib import Path
 
@@ -9,10 +10,18 @@ from wallet_api.core.config import get_database_path
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts (
     account_id TEXT PRIMARY KEY,
+    account_number TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    address TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone_number TEXT NOT NULL,
     balance_paise INTEGER NOT NULL DEFAULT 0 CHECK (balance_paise >= 0),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 """
+ACCOUNT_NUMBER_PREFIX = "WALT"
+ACCOUNT_NUMBER_COUNT = 10_000
 
 
 def connect(database_path: Path | None = None) -> sqlite3.Connection:
@@ -46,6 +55,69 @@ def transaction(
 
 
 def initialize_database(database_path: Path | None = None) -> None:
-    """Create the initial schema if it does not already exist."""
-    with closing(connect(database_path)) as connection:
+    """Create the schema and migrate existing accounts without changing IDs."""
+    connection = connect(database_path)
+    try:
         connection.executescript(SCHEMA)
+        with connection:
+            _ensure_account_profile_columns(connection)
+            _backfill_account_numbers(connection)
+            connection.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_account_number "
+                "ON accounts (account_number)"
+            )
+    finally:
+        connection.close()
+
+
+def _ensure_account_profile_columns(connection: sqlite3.Connection) -> None:
+    existing_columns = {
+        row["name"] for row in connection.execute("PRAGMA table_info(accounts)")
+    }
+    additions = {
+        "account_number": "TEXT",
+        "first_name": "TEXT NOT NULL DEFAULT ''",
+        "last_name": "TEXT NOT NULL DEFAULT ''",
+        "address": "TEXT NOT NULL DEFAULT ''",
+        "email": "TEXT NOT NULL DEFAULT ''",
+        "phone_number": "TEXT NOT NULL DEFAULT ''",
+    }
+    for column_name, definition in additions.items():
+        if column_name not in existing_columns:
+            connection.execute(
+                f"ALTER TABLE accounts ADD COLUMN {column_name} {definition}"
+            )
+
+
+def _backfill_account_numbers(connection: sqlite3.Connection) -> None:
+    rows = connection.execute(
+        "SELECT account_id, account_number FROM accounts ORDER BY created_at, account_id"
+    ).fetchall()
+    used_numbers: set[str] = set()
+    rows_needing_number: list[sqlite3.Row] = []
+    for row in rows:
+        account_number = row["account_number"]
+        if (
+            isinstance(account_number, str)
+            and re.fullmatch(
+                rf"{re.escape(ACCOUNT_NUMBER_PREFIX)}[0-9]{{4}}",
+                account_number,
+            )
+            and account_number not in used_numbers
+        ):
+            used_numbers.add(account_number)
+        else:
+            rows_needing_number.append(row)
+
+    next_suffix = 0
+    for row in rows_needing_number:
+        while f"{ACCOUNT_NUMBER_PREFIX}{next_suffix:04d}" in used_numbers:
+            next_suffix += 1
+        if next_suffix >= ACCOUNT_NUMBER_COUNT:
+            raise RuntimeError("No account numbers remain for existing accounts")
+        account_number = f"{ACCOUNT_NUMBER_PREFIX}{next_suffix:04d}"
+        connection.execute(
+            "UPDATE accounts SET account_number = ? WHERE account_id = ?",
+            (account_number, row["account_id"]),
+        )
+        used_numbers.add(account_number)

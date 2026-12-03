@@ -30,12 +30,27 @@ tests/       API tests
 ## Endpoints
 
 - `GET /health` - confirms the API process is responding.
-- `POST /accounts` - creates an account with a zero balance. Returns `account_id` and `balance_paise`.
-- `GET /accounts/{account_id}/balance` - returns the account ID and current balance in paise.
-- `POST /accounts/{account_id}/deposits` - deposits a positive integer `amount_paise`.
-- `POST /transfers` - transfers a positive integer `amount_paise` between two distinct accounts.
+- `POST /accounts` - creates an account from `first_name`, `last_name`, `address`, `email`, and `phone_number`.
+- `GET /accounts/{account_number}` - reads profile and balance details using the public account number.
+- `GET /accounts/{account_number}/balance` - reads the current balance.
+- `POST /accounts/{account_number}/deposits` - deposits a positive integer `amount_paise`.
+- `POST /transfers` - transfers a positive integer `amount_paise` between two distinct account numbers.
 
-Unknown account IDs return HTTP `404`; insufficient funds return `409`. Invalid amounts and self-transfers return `422`. Errors use a JSON object with a stable `code` and readable `message`.
+Public account numbers are eight characters, from `WALT0000` through `WALT9999`. The database continues to use a UUID primary key for each account row. Existing SQLite account tables are migrated on startup, preserving their UUIDs and balances while assigning public account numbers.
+
+Unknown account numbers return HTTP `404`; insufficient funds return `409`. Invalid details, amounts, and self-transfers return `422`. Errors use a JSON object with a stable `code` and readable `message`.
+
+Example account creation body:
+
+```json
+{
+  "first_name": "Madhav",
+  "last_name": "Chandok",
+  "address": "42 Example Street, New Delhi",
+  "email": "madhav@example.com",
+  "phone_number": "+919876543210"
+}
+```
 
 Example deposit body:
 
@@ -47,8 +62,8 @@ Example transfer body:
 
 ```json
 {
-  "from_account_id": "source-account-id",
-  "to_account_id": "destination-account-id",
+  "from_account_number": "WALT0000",
+  "to_account_number": "WALT0001",
   "amount_paise": 300
 }
 ```

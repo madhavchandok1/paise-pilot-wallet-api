@@ -3,6 +3,7 @@
 A small wallet service built with Python, FastAPI, and SQLite. Wallet amounts are represented as integer paise.
 
 ## Live demo
+<img width="1892" height="925" alt="image" src="https://github.com/user-attachments/assets/a521c91c-0c42-4fd2-bddd-685b7e3149c4" />
 
 - **API:** [paise-pilot-wallet-api-v0-1-0.onrender.com](https://paise-pilot-wallet-api-v0-1-0.onrender.com/)
 - **Interactive API docs:** [Swagger UI](https://paise-pilot-wallet-api-v0-1-0.onrender.com/docs)

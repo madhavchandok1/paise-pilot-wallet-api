@@ -13,9 +13,9 @@ def _account_not_found() -> WalletError:
     )
 
 
-def deposit(account_id: str, amount_paise: int) -> dict[str, str | int]:
+def deposit(account_number: str, amount_paise: int) -> dict[str, str | int]:
     with transaction(immediate=True) as connection:
-        account = get_account(connection, account_id)
+        account = get_account(connection, account_number)
         if account is None:
             raise _account_not_found()
 
@@ -27,22 +27,26 @@ def deposit(account_id: str, amount_paise: int) -> dict[str, str | int]:
                 message="The deposit would exceed the maximum supported balance.",
             )
 
-        updated_account = update_balance(connection, account_id, amount_paise)
+        updated_account = update_balance(
+            connection,
+            account["account_id"],
+            amount_paise,
+        )
     if updated_account is None:
         raise _account_not_found()
     return {
-        "account_id": updated_account["account_id"],
+        "account_number": account_number,
         "deposited_paise": amount_paise,
         "balance_paise": updated_account["balance_paise"],
     }
 
 
 def transfer(
-    from_account_id: str,
-    to_account_id: str,
+    from_account_number: str,
+    to_account_number: str,
     amount_paise: int,
 ) -> dict[str, str | int]:
-    if from_account_id == to_account_id:
+    if from_account_number == to_account_number:
         raise WalletError(
             status_code=422,
             code="invalid_transfer",
@@ -50,8 +54,8 @@ def transfer(
         )
 
     with transaction(immediate=True) as connection:
-        source = get_account(connection, from_account_id)
-        destination = get_account(connection, to_account_id)
+        source = get_account(connection, from_account_number)
+        destination = get_account(connection, to_account_number)
         if source is None or destination is None:
             raise _account_not_found()
 
@@ -70,12 +74,16 @@ def transfer(
                 message="The transfer would exceed the destination account's maximum supported balance.",
             )
 
-        set_balance(connection, from_account_id, source_balance - amount_paise)
-        set_balance(connection, to_account_id, destination_balance + amount_paise)
+        set_balance(connection, source["account_id"], source_balance - amount_paise)
+        set_balance(
+            connection,
+            destination["account_id"],
+            destination_balance + amount_paise,
+        )
 
     return {
-        "from_account_id": from_account_id,
-        "to_account_id": to_account_id,
+        "from_account_number": from_account_number,
+        "to_account_number": to_account_number,
         "amount_paise": amount_paise,
         "from_balance_paise": source_balance - amount_paise,
         "to_balance_paise": destination_balance + amount_paise,

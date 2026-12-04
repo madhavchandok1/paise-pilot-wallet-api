@@ -10,8 +10,8 @@ router = APIRouter(prefix="/transfers", tags=["transfers"])
 def transfer_route(request: TransferRequest) -> TransferResponse:
     return TransferResponse(
         **transfer(
-            from_account_id=request.from_account_id,
-            to_account_id=request.to_account_id,
+            from_account_number=request.from_account_number,
+            to_account_number=request.to_account_number,
             amount_paise=request.amount_paise,
         )
     )

@@ -1,4 +1,4 @@
-# Small Wallet API
+# Paise Pilot Wallet API (Small Wallet API)
 
 A small wallet service built with Python, FastAPI, and SQLite. Wallet amounts are represented as integer paise.
 
@@ -12,7 +12,17 @@ python run.py
 
 This one command creates a local `.venv` if needed, installs the project and its dependencies there, and starts the API with reload enabled. The first run needs access to the Python package index. The API is available at <http://127.0.0.1:8000>; interactive API documentation is at <http://127.0.0.1:8000/docs>.
 
-SQLite data is stored in `wallet.db` in the current working directory by default. Set `WALLET_DATABASE_PATH` to use a different file path.
+SQLite data is stored in `wallet.db` in the current working directory by default. Set `WALLET_DATABASE_PATH` to use a different file path, or set `WALLET_DATABASE_URL` to a SQLite file URL (for example, `sqlite:////var/lib/wallet/wallet.db`). The URL takes precedence over the path; when no URL is provided, the local path is used. `DATABASE_URL` is also accepted as an alias for platforms that provide that standard variable.
+
+## Run with Docker
+
+Build the image and start the API with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+The API is available at <http://127.0.0.1:8000> and Swagger UI at <http://127.0.0.1:8000/docs>. Compose keeps SQLite data in the named `wallet-data` volume mounted at `/data` across container restarts. To select a different SQLite file in that persistent volume, set `WALLET_DATABASE_URL=sqlite:////data/your-wallet.db` before starting Compose. Stop the service with `docker compose down`; use `docker compose down --volumes` only when you also want to remove the stored wallet data.
 
 ## Project layout
 
@@ -147,6 +157,10 @@ Insufficient funds return HTTP `409` and leave both account balances unchanged:
 
 Install the development dependencies with `python -m pip install -e ".[dev]"`, then run `python -m pytest`.
 
-## One improvement for a future version
+## Future enhancements
 
-Balances are stored directly on accounts. An append-only transaction ledger would make deposits and transfers easier to audit and reconcile.
+- Add an append-only transaction ledger so deposits and transfers can be audited and reconciled independently of the current balance.
+- Support idempotency keys for deposits and transfers so safe retries cannot apply the same money movement twice.
+- Add authentication and account ownership checks before exposing customer details or allowing money movements.
+- Add concurrent transfer tests and expand operational metrics for request volume, latency, and database health.
+- Add configurable account number allocation that safely handles number reuse or a larger account range.

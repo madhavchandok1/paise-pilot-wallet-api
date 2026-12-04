@@ -2,6 +2,13 @@
 
 A small wallet service built with Python, FastAPI, and SQLite. Wallet amounts are represented as integer paise.
 
+## Live demo
+
+- **API:** [paise-pilot-wallet-api-v0-1-0.onrender.com](https://paise-pilot-wallet-api-v0-1-0.onrender.com/)
+- **Interactive API docs:** [Swagger UI](https://paise-pilot-wallet-api-v0-1-0.onrender.com/docs)
+- **Health check:** [`/health`](https://paise-pilot-wallet-api-v0-1-0.onrender.com/health)
+- **Docker Hub image:** [madhavchandok/paise-pilot-wallet-api](https://hub.docker.com/r/madhavchandok/paise-pilot-wallet-api)
+
 ## Run locally
 
 Python 3.10 or newer is required.
@@ -11,6 +18,12 @@ python run.py
 ```
 
 This one command creates a local `.venv` if needed, installs the project and its dependencies there, and starts the API with reload enabled. The first run needs access to the Python package index. The API is available at <http://127.0.0.1:8000>; interactive API documentation is at <http://127.0.0.1:8000/docs>.
+
+## Try the API with Swagger UI
+
+Open the [live Swagger UI](https://paise-pilot-wallet-api-v0-1-0.onrender.com/docs) or, after starting locally, visit `http://127.0.0.1:8000/docs`. Expand an endpoint, select **Try it out**, enter the request JSON when needed, and select **Execute** to view the response.
+
+<!-- Add the Swagger UI screenshot here when it is available in the repository. -->
 
 SQLite data is stored in `wallet.db` in the current working directory by default. Set `WALLET_DATABASE_PATH` to use a different file path, or set `WALLET_DATABASE_URL` to a SQLite file URL (for example, `sqlite:////var/lib/wallet/wallet.db`). The URL takes precedence over the path; when no URL is provided, the local path is used. `DATABASE_URL` is also accepted as an alias for platforms that provide that standard variable.
 

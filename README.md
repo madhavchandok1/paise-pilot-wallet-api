@@ -32,8 +32,26 @@ tests/       API tests
 - `GET /health` - confirms the API process is responding.
 - `POST /accounts` - creates an account with a zero balance. Returns `account_id` and `balance_paise`.
 - `GET /accounts/{account_id}/balance` - returns the account ID and current balance in paise.
+- `POST /accounts/{account_id}/deposits` - deposits a positive integer `amount_paise`.
+- `POST /transfers` - transfers a positive integer `amount_paise` between two distinct accounts.
 
-Unknown account IDs return HTTP `404` with a JSON error object containing a stable `code` and readable `message`.
+Unknown account IDs return HTTP `404`; insufficient funds return `409`. Invalid amounts and self-transfers return `422`. Errors use a JSON object with a stable `code` and readable `message`.
+
+Example deposit body:
+
+```json
+{"amount_paise": 725}
+```
+
+Example transfer body:
+
+```json
+{
+  "from_account_id": "source-account-id",
+  "to_account_id": "destination-account-id",
+  "amount_paise": 300
+}
+```
 
 ## Tests
 

@@ -1,14 +1,4 @@
-import pytest
 from fastapi.testclient import TestClient
-
-from wallet_api.main import app
-
-
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("WALLET_DATABASE_PATH", str(tmp_path / "wallet.sqlite3"))
-    with TestClient(app) as test_client:
-        yield test_client
 
 
 def test_create_account_returns_zero_balance(client: TestClient) -> None:

@@ -22,3 +22,26 @@ def get_account(connection: sqlite3.Connection, account_id: str) -> sqlite3.Row 
         "SELECT account_id, balance_paise FROM accounts WHERE account_id = ?",
         (account_id,),
     ).fetchone()
+
+
+def update_balance(
+    connection: sqlite3.Connection,
+    account_id: str,
+    amount_paise: int,
+) -> sqlite3.Row | None:
+    connection.execute(
+        "UPDATE accounts SET balance_paise = balance_paise + ? WHERE account_id = ?",
+        (amount_paise, account_id),
+    )
+    return get_account(connection, account_id)
+
+
+def set_balance(
+    connection: sqlite3.Connection,
+    account_id: str,
+    balance_paise: int,
+) -> None:
+    connection.execute(
+        "UPDATE accounts SET balance_paise = ? WHERE account_id = ?",
+        (balance_paise, account_id),
+    )

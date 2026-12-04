@@ -5,16 +5,17 @@ Build a structured wallet service in Python with FastAPI and SQLite. Keep money 
 
 ## Agreed technology and workflow
 - Language/framework: Python and FastAPI.
-- Persistence: SQLite from the start, so account and transaction data survive restarts.
+- Persistence: SQLite from the start, so account profiles and balances survive restarts.
 - Testing: focused automated tests for the required successful and refused transfers, plus account, deposit, and validation behavior.
 - Git workflow: establish `main` with this approved plan as the initial commit. Build each implementation phase on a separate feature branch from the latest `main`; open a PR for review and merge it before starting the next phase.
-- The current repository has no remote configured. Publishing branches or opening remote PRs will require a repository remote and appropriate access.
+- GitHub remote: `origin` points to `madhavchandok1/paise-pilot-wallet-api`.
 
 ## Proposed API contract
-- `POST /accounts` — create an account; return its ID and zero balance in paise.
-- `POST /accounts/{account_id}/deposits` — deposit a positive integer amount in paise.
-- `POST /transfers` — transfer a positive integer amount in paise between two distinct accounts.
-- `GET /accounts/{account_id}/balance` — return the account ID and balance in paise.
+- `POST /accounts` - create an account from the customer's name, address, email, and phone; return its public account number and zero balance.
+- `GET /accounts/{account_number}` - return account details by public account number.
+- `POST /accounts/{account_number}/deposits` - deposit a positive integer amount in paise.
+- `POST /transfers` - transfer a positive integer amount in paise between two distinct public account numbers.
+- `GET /accounts/{account_number}/balance` - return the account number and balance in paise.
 - Use consistent JSON error responses for invalid input, missing accounts, and insufficient funds; document status codes and example bodies in the README.
 - Treat all amounts as integer paise; never use floating-point arithmetic for money.
 - Use database transactions for balance-changing operations so a refused or interrupted transfer cannot partially update balances.
@@ -49,16 +50,34 @@ Build a structured wallet service in Python with FastAPI and SQLite. Keep money 
 - PR/merge to `main`; suggested commit: `feat: add deposits and safe wallet transfers`.
 
 ### Phase 4 — Review and submission documentation
-- Create feature branch `codex/phase-4-documentation` from the updated `main`.
-- Run the focused tests and documented run command; inspect the final diff and Git history.
-- Document endpoint examples, error behavior, test/run commands, and one candid improvement for a future iteration.
+- Create a feature branch from the latest reviewed feature branch.
+- Add health diagnostics for service/version/environment/uptime and SQLite availability without exposing host paths or identifying machine details.
+- Provide one cross-platform startup command that creates a virtual environment, installs dependencies, and runs the API.
+- Run the tests and the documented one-command startup; inspect the final diff and Git history.
+- Document endpoint examples, health behavior, errors, test/run commands, and one candid improvement for a future iteration.
 - Fix issues found in narrowly scoped commits.
-- PR/merge to `main`; suggested commit: `docs: document wallet API usage and tradeoffs`.
+- Suggested commit: `docs: document wallet API usage and tradeoffs`.
 
-### Phase 5 — Final PR readiness
+### Phase 5 - Logging
+- Create feature branch `codex/phase-5-logging` from the latest reviewed feature branch.
+- Use one shared `small_wallet_api` logger with JSON lines written to standard output.
+- Use `INFO` for startup, shutdown, and completed requests; use `DEBUG` for request starts. Configure the threshold with `APP_LOG_LEVEL`.
+- Add request IDs and route templates to request logs and return the ID in `X-Request-ID`.
+- Avoid logging account profile data, account numbers, amounts, phone numbers, email addresses, or full request bodies.
+- Add focused tests for JSON formatting and request IDs without coupling them to exact timestamps or formatting.
+- Review the output locally before committing.
+
+### Phase 6 - Docstrings and code documentation
+- Create feature branch `codex/phase-6-docstrings` from the latest reviewed feature branch.
+- Add concise docstrings to public modules, API operations, wallet services, and database migration/transaction helpers.
+- Explain non-obvious constraints such as paise integer handling, account-number allocation, transaction atomicity, and legacy migration behavior.
+- Keep the README as the user-facing run/API guide; use docstrings for maintainers.
+- Run tests and inspect the docs-only diff.
+
+### Phase 7 - Final PR readiness
 - Confirm the working tree is clean and the phase branches have readable commit histories and merged PRs.
 - Prepare a final submission summary with behavior, verification performed, and one thing that could be improved.
-- Do not push or create remote PRs until a remote repository is configured and access is available.
+- Open PRs after each reviewed phase and merge them in sequence; do not merge without your review.
 
 ## Optional stretch work — reassess after the core
 - Idempotency keys for deposits/transfers, with documented replay behavior.
@@ -67,6 +86,6 @@ Build a structured wallet service in Python with FastAPI and SQLite. Keep money 
 - Add further stretches only if the core is stable and there is time; each should have focused tests and a separate reviewable increment.
 
 ## Review checkpoints
-- Stop after committing this approved plan to `main`.
-- Before Phase 1, show the repository baseline and confirm how phase PRs can be opened once a remote is configured.
-- At each phase boundary, summarize files changed, checks run, branch name, and proposed PR/commit. Keep each increment small and reviewable.
+- At each phase boundary, summarize files changed, checks run, branch name, and proposed PR/commit.
+- Leave each phase uncommitted until you review it, unless you explicitly ask me to commit or push.
+- Keep each increment small and reviewable.

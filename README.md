@@ -7,11 +7,10 @@ A small wallet service built with Python, FastAPI, and SQLite. Wallet amounts ar
 Python 3.10 or newer is required.
 
 ```bash
-python -m pip install -e .
-python -m uvicorn wallet_api.main:app --app-dir src --reload
+python run.py
 ```
 
-The API is available at <http://127.0.0.1:8000>. FastAPI's interactive API documentation is at <http://127.0.0.1:8000/docs>.
+This one command creates a local `.venv` if needed, installs the project and its dependencies there, and starts the API with reload enabled. The first run needs access to the Python package index. The API is available at <http://127.0.0.1:8000>; interactive API documentation is at <http://127.0.0.1:8000/docs>.
 
 SQLite data is stored in `wallet.db` in the current working directory by default. Set `WALLET_DATABASE_PATH` to use a different file path.
 
@@ -29,7 +28,7 @@ tests/       API tests
 
 ## Endpoints
 
-- `GET /health` - confirms the API process is responding.
+- `GET /health` - reports service status, version, environment, uptime, and SQLite connectivity. Returns `503` if the database is unavailable.
 - `POST /accounts` - creates an account from `first_name`, `last_name`, `address`, `email`, and `phone_number`.
 - `GET /accounts/{account_number}` - reads profile and balance details using the public account number.
 - `GET /accounts/{account_number}/balance` - reads the current balance.
@@ -38,7 +37,36 @@ tests/       API tests
 
 Public account numbers are eight characters, from `WALT0000` through `WALT9999`. The database continues to use a UUID primary key for each account row. Existing SQLite account tables are migrated on startup, preserving their UUIDs and balances while assigning public account numbers.
 
-Unknown account numbers return HTTP `404`; insufficient funds return `409`. Invalid details, amounts, and self-transfers return `422`. Errors use a JSON object with a stable `code` and readable `message`.
+The health response reports service metadata and dependency status without exposing the machine hostname, database path, or other host-specific details. Set `APP_ENV` to label the deployment environment; it defaults to `development`.
+
+## Logging
+
+Application events are written as one JSON object per line to standard output using the shared `small_wallet_api` logger. `INFO` is the default level and records startup/shutdown and request outcomes. Set `APP_LOG_LEVEL=DEBUG` to include request-start events. Each HTTP response includes an `X-Request-ID` for matching client reports to server logs. Logs use route templates and do not include request bodies, account profile fields, account numbers, or phone/email values.
+
+Example request log:
+
+```json
+{"timestamp":"2026-12-03T12:00:00.000Z","level":"INFO","logger":"small_wallet_api","message":"http_request_completed","request_id":"9c1e7a4b0d224d1d8bc4057f4b91c2e3","method":"GET","route":"/health","status_code":200,"duration_ms":1.25}
+```
+
+Example healthy response:
+
+```json
+{
+  "status": "ok",
+  "service": "small-wallet-api",
+  "version": "0.1.0",
+  "environment": "development",
+  "uptime_seconds": 42,
+  "database_status": "ok"
+}
+```
+
+If SQLite cannot be reached or the account schema is incomplete, `/health` returns HTTP `503` with `status` set to `degraded` and `database_status` set to `unavailable`. The check opens the database read-only and does not create a missing database file.
+
+Accounts created before profile fields were added receive empty legacy profile values during migration. New accounts require every profile field listed below.
+
+Unknown account numbers return HTTP `404`; insufficient funds return `409`. Invalid details, amounts, and self-transfers return `422`. Errors use a JSON object with a stable `code` and readable `message`; validation errors also include a `details` array with the invalid field and reason.
 
 Example account creation body:
 
@@ -49,6 +77,30 @@ Example account creation body:
   "address": "42 Example Street, New Delhi",
   "email": "madhav@example.com",
   "phone_number": "+919876543210"
+}
+```
+
+Account creation returns HTTP `201` with the generated account number, submitted profile, and zero balance:
+
+```json
+{
+  "account_number": "WALT0000",
+  "first_name": "Madhav",
+  "last_name": "Chandok",
+  "address": "42 Example Street, New Delhi",
+  "email": "madhav@example.com",
+  "phone_number": "+919876543210",
+  "balance_paise": 0
+}
+```
+
+Example successful deposit response:
+
+```json
+{
+  "account_number": "WALT0000",
+  "deposited_paise": 725,
+  "balance_paise": 725
 }
 ```
 
@@ -68,6 +120,33 @@ Example transfer body:
 }
 ```
 
+Example successful transfer response:
+
+```json
+{
+  "from_account_number": "WALT0000",
+  "to_account_number": "WALT0001",
+  "amount_paise": 300,
+  "from_balance_paise": 425,
+  "to_balance_paise": 300
+}
+```
+
+Insufficient funds return HTTP `409` and leave both account balances unchanged:
+
+```json
+{
+  "error": {
+    "code": "insufficient_funds",
+    "message": "The source account does not have enough funds."
+  }
+}
+```
+
 ## Tests
 
 Install the development dependencies with `python -m pip install -e ".[dev]"`, then run `python -m pytest`.
+
+## One improvement for a future version
+
+Balances are stored directly on accounts. An append-only transaction ledger would make deposits and transfers easier to audit and reconcile.

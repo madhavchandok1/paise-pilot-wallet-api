@@ -1,4 +1,4 @@
-# Small Wallet API
+# Paise Pilot Wallet API (Small Wallet API)
 
 A small wallet service built with Python, FastAPI, and SQLite. Wallet amounts are represented as integer paise.
 

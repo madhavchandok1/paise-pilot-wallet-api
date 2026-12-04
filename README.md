@@ -157,6 +157,10 @@ Insufficient funds return HTTP `409` and leave both account balances unchanged:
 
 Install the development dependencies with `python -m pip install -e ".[dev]"`, then run `python -m pytest`.
 
-## One improvement for a future version
+## Future enhancements
 
-Balances are stored directly on accounts. An append-only transaction ledger would make deposits and transfers easier to audit and reconcile.
+- Add an append-only transaction ledger so deposits and transfers can be audited and reconciled independently of the current balance.
+- Support idempotency keys for deposits and transfers so safe retries cannot apply the same money movement twice.
+- Add authentication and account ownership checks before exposing customer details or allowing money movements.
+- Add concurrent transfer tests and expand operational metrics for request volume, latency, and database health.
+- Add configurable account number allocation that safely handles number reuse or a larger account range.

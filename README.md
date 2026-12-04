@@ -38,6 +38,24 @@ docker compose up --build
 
 The API is available at <http://127.0.0.1:8000> and Swagger UI at <http://127.0.0.1:8000/docs>. Compose keeps SQLite data in the named `wallet-data` volume mounted at `/data` across container restarts. To select a different SQLite file in that persistent volume, set `WALLET_DATABASE_URL=sqlite:////data/your-wallet.db` before starting Compose. Stop the service with `docker compose down`; use `docker compose down --volumes` only when you also want to remove the stored wallet data.
 
+### Run the published Docker Hub image
+
+The container listens on port `8000`. Set `WALLET_DATABASE_URL` to a SQLite file in a mounted volume so the database persists if the container is replaced:
+
+```bash
+docker run --detach \
+  --name paise-pilot-wallet-api \
+  --restart unless-stopped \
+  --publish 8000:8000 \
+  --env APP_ENV=production \
+  --env APP_LOG_LEVEL=INFO \
+  --env WALLET_DATABASE_URL=sqlite:////data/wallet.db \
+  --volume wallet-data:/data \
+  madhavchandok/paise-pilot-wallet-api:latest
+```
+
+Replace `latest` with a tag that exists in the [Docker Hub repository](https://hub.docker.com/r/madhavchandok/paise-pilot-wallet-api), if needed. Open `http://127.0.0.1:8000/docs` to test the API.
+
 ## Project layout
 
 ```text
